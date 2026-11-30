@@ -3,7 +3,7 @@ SAFI MYSQL 8 IMPLEMENTATION PACKAGE
 
 MAIN FILE
 ---------
-SAFI_MySQL8_Complete_Implementation.sql
+SAFI_Smart_Automated_Fleet_and_Mobility_Management_System.sql
 
 TARGET
 ------
@@ -14,13 +14,13 @@ HOW TO INSTALL
 --------------
 1. Start your MySQL Server.
 2. Open MySQL Workbench or your VS Code MySQL client.
-3. Open SAFI_MySQL8_Complete_Implementation.sql.
+3. Open SAFI_Smart_Automated_Fleet_and_Mobility_Management_System.sql.
 4. Connect to the intended MySQL server.
 5. Execute the entire script once, from the first line to the last line.
 6. Confirm that the safi_transport_db schema and its tables were created.
 
 Command-line alternative:
-  mysql -u YOUR_MYSQL_USER -p < SAFI_MySQL8_Complete_Implementation.sql
+  mysql -u YOUR_MYSQL_USER -p < SAFI_Smart_Automated_Fleet_and_Mobility_Management_System.sql
 
 The script creates the database safi_transport_db. It does not create a MySQL
 server login account or assign server privileges. Configure those securely
@@ -41,6 +41,16 @@ IMPORTANT
 - A cash token records the crew's declared receipt. Management cash
   reconciliation is still required before the payment becomes VERIFIED.
 - Protect password hashes, payment records and customer personal information.
+- vehicle_type includes PSV, BUS and SALOON alongside MINIBUS_TAXI, HIRE and
+  DUAL_PURPOSE. The seed data includes Toyota Hiace PSVs, Isuzu PSV buses and
+  saloon cars for hire.
+
+DEMO LOGINS
+-----------
+The install script creates 30 system_user accounts. For local testing only,
+each password_hash is SHA2(CONCAT('SAFI-Demo-2026!', username), 256), so the
+demo password for every username is SAFI-Demo-2026!. Replace these hashes with
+bcrypt or Argon2 hashes and unique passwords before any real use.
 
 USEFUL CHECKS AFTER INSTALLATION
 --------------------------------

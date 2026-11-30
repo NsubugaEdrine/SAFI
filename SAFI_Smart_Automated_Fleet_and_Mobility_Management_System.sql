@@ -101,12 +101,14 @@ CREATE TABLE IF NOT EXISTS vehicle (
     year_of_manufacture SMALLINT,
     colour              VARCHAR(40),
     seat_capacity       SMALLINT NOT NULL,
-    vehicle_type        ENUM('MINIBUS_TAXI','HIRE','DUAL_PURPOSE') NOT NULL,
+    vehicle_type        ENUM('MINIBUS_TAXI','HIRE','DUAL_PURPOSE','PSV','BUS','SALOON') NOT NULL,
     status              ENUM('AVAILABLE','ON_TRIP','RENTED','MAINTENANCE','INSPECTION','INACTIVE') NOT NULL DEFAULT 'AVAILABLE',
     created_at          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_vehicle_capacity CHECK (seat_capacity > 0),
     CONSTRAINT chk_vehicle_year CHECK (year_of_manufacture IS NULL OR year_of_manufacture BETWEEN 1950 AND 2100)
 ) ENGINE=InnoDB;
+ALTER TABLE vehicle
+  MODIFY COLUMN vehicle_type ENUM('MINIBUS_TAXI','HIRE','DUAL_PURPOSE','PSV','BUS','SALOON') NOT NULL;
 CREATE TABLE IF NOT EXISTS taxi_park (
     park_id     VARCHAR(30) PRIMARY KEY,
     park_name   VARCHAR(120) NOT NULL UNIQUE,
@@ -568,8 +570,8 @@ BEGIN
     END IF;
     SELECT seat_capacity, vehicle_type INTO v_capacity, v_type
       FROM vehicle WHERE vehicle_id = NEW.vehicle_id;
-    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus/dual-purpose vehicle with capacity above 16.';
+    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE','PSV','BUS') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus, PSV, bus or dual-purpose vehicle with capacity above 16.';
     END IF;
 END$$
 
@@ -585,8 +587,8 @@ BEGIN
     END IF;
     SELECT seat_capacity, vehicle_type INTO v_capacity, v_type
       FROM vehicle WHERE vehicle_id = NEW.vehicle_id;
-    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus/dual-purpose vehicle with capacity above 16.';
+    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE','PSV','BUS') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus, PSV, bus or dual-purpose vehicle with capacity above 16.';
     END IF;
 END$$
 
@@ -1281,9 +1283,9 @@ VALUES('STF-DRV-001','SHIFT-001','2026-11-01 05:00:00','2026-11-01 19:30:00',30,
       ('STF-CND-001','SHIFT-001','2026-11-01 05:00:00','2026-11-01 19:30:00',30,840,'CLOSED'),
       ('STF-HR-001',NULL,'2026-11-01 08:00:00','2026-11-01 17:00:00',60,480,'CLOSED');
 
-INSERT IGNORE INTO trip(trip_id, crew_shift_id, route_id, trip_type, departure_time, status)
-VALUES('TRIP-001','SHIFT-001','RTE-001','REGULAR','2026-11-01 06:00:00','IN_PROGRESS'),
-      ('TRIP-ENT-001','SHIFT-001','RTE-001','CREW_ENTITLEMENT',NULL,'SCHEDULED');
+INSERT IGNORE INTO trip(trip_id, crew_shift_id, route_id, trip_type, departure_time, passengers_boarded, status)
+VALUES('TRIP-001','SHIFT-001','RTE-001','REGULAR','2026-11-01 06:00:00',1,'IN_PROGRESS'),
+      ('TRIP-ENT-001','SHIFT-001','RTE-001','CREW_ENTITLEMENT',NULL,0,'SCHEDULED');
 
 INSERT IGNORE INTO passenger_trip(customer_id, trip_id, boarding_time, fare_amount, passenger_status)
 VALUES('CUS-001','TRIP-001','2026-11-01 05:55:00',5000.00,'BOARDED');
@@ -1299,4 +1301,483 @@ VALUES('STF-HR-001','2026-11-01',800000.00,0.00,800000.00,'STF-MGR-001','APPROVE
 INSERT IGNORE INTO transport_allowance(staff_id, attendance_id, allowance_date, amount, payment_status)
 SELECT 'STF-HR-001', attendance_id, '2026-11-01', 10000.00, 'APPROVED'
 FROM staff_attendance WHERE staff_id = 'STF-HR-001' AND crew_shift_id IS NULL LIMIT 1;
+
+INSERT IGNORE INTO staff(staff_id, full_name, phone, email, role, employee_category, employment_date, status) VALUES
+('STF-DRV-002','Daniel Okello','0701000002','daniel.okello@safi.test','DRIVER','OPERATIONAL','2022-03-14','ACTIVE'),
+('STF-DRV-003','Sarah Nanyonjo','0701000003','sarah.nanyonjo@safi.test','DRIVER','OPERATIONAL','2021-07-02','ACTIVE'),
+('STF-DRV-004','Brian Mugisha','0701000004','brian.mugisha@safi.test','DRIVER','OPERATIONAL','2023-01-16','ACTIVE'),
+('STF-DRV-005','Elizabeth Nabirye','0701000005','elizabeth.nabirye@safi.test','DRIVER','OPERATIONAL','2020-09-11','ACTIVE'),
+('STF-DRV-006','Patrick Ssempa','0701000006','patrick.ssempa@safi.test','DRIVER','OPERATIONAL','2024-02-05','ACTIVE'),
+('STF-DRV-007','Grace Akello','0701000007','grace.akello@safi.test','DRIVER','OPERATIONAL','2022-11-21','ACTIVE'),
+('STF-DRV-008','Moses Byaruhanga','0701000008','moses.byaruhanga@safi.test','DRIVER','OPERATIONAL','2019-05-08','SUSPENDED'),
+('STF-DRV-009','Sandra Nabirye','0701000009','sandra.nabirye@safi.test','DRIVER','OPERATIONAL','2023-08-19','ACTIVE'),
+('STF-DRV-010','Isaac Mwesigwa','0701000010','isaac.mwesigwa@safi.test','DRIVER','OPERATIONAL','2021-12-03','ACTIVE'),
+('STF-CND-002','Alice Nakato','0702000002','alice.nakato@safi.test','CONDUCTOR','OPERATIONAL','2022-04-11','ACTIVE'),
+('STF-CND-003','John Bosco Okoth','0702000003','john.okoth@safi.test','CONDUCTOR','OPERATIONAL','2021-10-04','ACTIVE'),
+('STF-CND-004','Ritah Kansiime','0702000004','ritah.kansiime@safi.test','CONDUCTOR','OPERATIONAL','2023-02-20','ACTIVE'),
+('STF-CND-005','Peter Kizito','0702000005','peter.kizito@safi.test','CONDUCTOR','OPERATIONAL','2020-06-15','ACTIVE'),
+('STF-CND-006','Rebecca Achieng','0702000006','rebecca.achieng@safi.test','CONDUCTOR','OPERATIONAL','2024-01-29','ACTIVE'),
+('STF-CND-007','Samuel Waiswa','0702000007','samuel.waiswa@safi.test','CONDUCTOR','OPERATIONAL','2022-09-07','ACTIVE'),
+('STF-CND-008','Florence Nabbosa','0702000008','florence.nabbosa@safi.test','CONDUCTOR','OPERATIONAL','2023-06-12','INACTIVE'),
+('STF-CND-009','Dennis Ouma','0702000009','dennis.ouma@safi.test','CONDUCTOR','OPERATIONAL','2025-01-13','ACTIVE'),
+('STF-HR-002','Helen Namukasa','0703000002','helen.namukasa@safi.test','HR','MANAGEMENT','2020-02-10','ACTIVE'),
+('STF-HR-003','Robert Ssemwogerere','0703000003','robert.ssemwogerere@safi.test','HR','MANAGEMENT','2021-05-17','ACTIVE'),
+('STF-MGR-002','David Kibuuka','0704000002','david.kibuuka@safi.test','MANAGER','MANAGEMENT','2019-03-04','ACTIVE'),
+('STF-MGR-003','Juliet Nankya','0704000003','juliet.nankya@safi.test','MANAGER','MANAGEMENT','2020-08-23','ACTIVE'),
+('STF-ADM-001','Anne Katusabe','0705000001','anne.katusabe@safi.test','ADMIN','MANAGEMENT','2018-11-05','ACTIVE'),
+('STF-ADM-002','Kevin Muhumuza','0705000002','kevin.muhumuza@safi.test','ADMIN','MANAGEMENT','2022-07-18','ACTIVE'),
+('STF-FLT-001','Emmanuel Tumusiime','0706000001','emmanuel.tumusiime@safi.test','FLEET_OFFICER','MANAGEMENT','2021-04-12','ACTIVE'),
+('STF-FLT-002','Prossy Kobusingye','0706000002','prossy.kobusingye@safi.test','FLEET_OFFICER','MANAGEMENT','2022-10-03','ACTIVE'),
+('STF-FLT-003','Gerald Bwambale','0706000003','gerald.bwambale@safi.test','FLEET_OFFICER','MANAGEMENT','2023-03-27','ACTIVE'),
+('STF-CASH-002','Faridah Nakiyaga','0707000002','faridah.nakiyaga@safi.test','CASHIER','MANAGEMENT','2022-06-09','ACTIVE'),
+('STF-CASH-003','Hassan Mubiru','0707000003','hassan.mubiru@safi.test','CASHIER','MANAGEMENT','2023-09-14','ACTIVE'),
+('STF-OTH-001','Monica Atugonza','0708000001','monica.atugonza@safi.test','OTHER','MANAGEMENT','2021-01-25','ACTIVE'),
+('STF-OTH-002','Stephen Oceng','0708000002','stephen.oceng@safi.test','OTHER','MANAGEMENT','2024-04-02','ACTIVE');
+
+INSERT IGNORE INTO driver(staff_id, permit_no, licence_class, permit_expiry) VALUES
+('STF-DRV-002','PSV-DL-002','D1','2028-06-30'),
+('STF-DRV-003','PSV-DL-003','D1','2029-02-28'),
+('STF-DRV-004','PSV-DL-004','D2','2027-11-15'),
+('STF-DRV-005','PSV-DL-005','D1','2028-09-20'),
+('STF-DRV-006','PSV-DL-006','D1','2030-01-31'),
+('STF-DRV-007','PSV-DL-007','D2','2029-04-10'),
+('STF-DRV-008','PSV-DL-008','D1','2027-07-07'),
+('STF-DRV-009','PSV-DL-009','D1','2028-12-12'),
+('STF-DRV-010','PSV-DL-010','D2','2030-05-25');
+
+INSERT IGNORE INTO conductor(staff_id, badge_no) VALUES
+('STF-CND-002','COND-002'),
+('STF-CND-003','COND-003'),
+('STF-CND-004','COND-004'),
+('STF-CND-005','COND-005'),
+('STF-CND-006','COND-006'),
+('STF-CND-007','COND-007'),
+('STF-CND-008','COND-008'),
+('STF-CND-009','COND-009');
+
+INSERT IGNORE INTO system_user(staff_id, username, password_hash, system_role, account_status, last_login_at)
+SELECT d.staff_id,
+       d.username,
+       SHA2(CONCAT('SAFI-Demo-2026!', d.username), 256),
+       d.system_role,
+       d.account_status,
+       CASE WHEN d.account_status = 'ACTIVE' THEN DATE_ADD('2026-11-20 08:00:00', INTERVAL ROW_NUMBER() OVER (ORDER BY d.username) HOUR) ELSE NULL END
+FROM (
+  SELECT 'STF-ADM-001' AS staff_id, 'admin' AS username, 'ADMIN' AS system_role, 'ACTIVE' AS account_status
+  UNION ALL SELECT 'STF-ADM-002','admin.backup','ADMIN','ACTIVE'
+  UNION ALL SELECT 'STF-MGR-001','manager.ops','MANAGER','ACTIVE'
+  UNION ALL SELECT 'STF-MGR-002','manager.finance','MANAGER','ACTIVE'
+  UNION ALL SELECT 'STF-MGR-003','juliet.nankya','MANAGER','ACTIVE'
+  UNION ALL SELECT 'STF-HR-002','hr.helen','HR','ACTIVE'
+  UNION ALL SELECT 'STF-HR-003','hr.robert','HR','ACTIVE'
+  UNION ALL SELECT 'STF-FLT-001','fleet.emmanuel','FLEET_OFFICER','ACTIVE'
+  UNION ALL SELECT 'STF-FLT-002','fleet.prossy','FLEET_OFFICER','ACTIVE'
+  UNION ALL SELECT 'STF-FLT-003','fleet.gerald','FLEET_OFFICER','ACTIVE'
+  UNION ALL SELECT 'STF-CASH-002','cashier.faridah','CASHIER','ACTIVE'
+  UNION ALL SELECT 'STF-CASH-003','cashier.hassan','CASHIER','ACTIVE'
+  UNION ALL SELECT 'STF-CASH-001','cashier.test','CASHIER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-002','driver.daniel','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-003','driver.sarah','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-004','driver.brian','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-005','driver.elizabeth','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-006','driver.patrick','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-007','driver.grace','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-DRV-008','driver.moses','DRIVER','LOCKED'
+  UNION ALL SELECT 'STF-DRV-009','driver.sandra','DRIVER','ACTIVE'
+  UNION ALL SELECT 'STF-CND-002','conductor.alice','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-003','conductor.johnbosco','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-004','conductor.ritah','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-005','conductor.peter','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-006','conductor.rebecca','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-007','conductor.samuel','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-CND-009','conductor.dennis','CONDUCTOR','ACTIVE'
+  UNION ALL SELECT 'STF-OTH-001','readonly.monica','READ_ONLY','ACTIVE'
+  UNION ALL SELECT 'STF-OTH-002','readonly.stephen','READ_ONLY','DISABLED'
+) d;
+
+INSERT IGNORE INTO customer(customer_id, full_name, national_id, phone, email, address) VALUES
+('CUS-002','Grace Kabaseke','NIN-UG-100002','0712000002','grace.kabaseke@customer.test','Ndeeba, Kampala'),
+('CUS-003','Emmanuel Ssemakula','NIN-UG-100003','0712000003','emmanuel.ssemakula@customer.test','Kawempe, Kampala'),
+('CUS-004','Mary Nanteza','NIN-UG-100004','0712000004','mary.nanteza@customer.test','Nakawa, Kampala'),
+('CUS-005','Alex Tumukunde','NIN-UG-100005','0712000005','alex.tumukunde@customer.test','Mukono Town'),
+('CUS-006','Faith Nandawula','NIN-UG-100006','0712000006','faith.nandawula@customer.test','Entebbe'),
+('CUS-007','Dennis Kipoi','NIN-UG-100007','0712000007','dennis.kipoi@customer.test','Jinja'),
+('CUS-008','Peace Acheng','NIN-UG-100008','0712000008','peace.acheng@customer.test','Kampala Central'),
+('CUS-009','Ivan Mubiru','NIN-UG-100009','0712000009','ivan.mubiru@customer.test','Masaka'),
+('CUS-010','Sharon Nampeera','NIN-UG-100010','0712000010','sharon.nampeera@customer.test','Mbarara'),
+('CUS-011','Kenneth Oketa','NIN-UG-100011','0712000011','kenneth.oketa@customer.test','Gulu City'),
+('CUS-012','Doreen Kisakye','NIN-UG-100012','0712000012','doreen.kisakye@customer.test','Fort Portal'),
+('CUS-013','Herbert Mugisha','NIN-UG-100013','0712000013','herbert.mugisha@customer.test','Ntinda, Kampala'),
+('CUS-014','Nancy Achieng','NIN-UG-100014','0712000014','nancy.achieng@customer.test','Kisugu, Kampala'),
+('CUS-015','Ronald Ssempijja','NIN-UG-100015','0712000015','ronald.ssempijja@customer.test','Mukono'),
+('CUS-016','Betty Nabanja','NIN-UG-100016','0712000016','betty.nabanja@customer.test','Kalerwe, Kampala'),
+('CUS-017','Edwin Mwesige','NIN-UG-100017','0712000017','edwin.mwesige@customer.test','Bugolobi, Kampala'),
+('CUS-018','Jackline Nanyonga','NIN-UG-100018','0712000018','jackline.nanyonga@customer.test','Kampala Central'),
+('CUS-019','Phillip Ojok','NIN-UG-100019','0712000019','phillip.ojok@customer.test','Jinja'),
+('CUS-020','Sarah Nabirye','NIN-UG-100020','0712000020','sarah.nabirye@customer.test','Entebbe'),
+('CUS-021','Godfrey Waiswa','NIN-UG-100021','0712000021','godfrey.waiswa@customer.test','Masaka'),
+('CUS-022','Irene Kanyesigye','NIN-UG-100022','0712000022','irene.kanyesigye@customer.test','Mbarara'),
+('CUS-023','Simon Peter Okoth','NIN-UG-100023','0712000023','simon.okoth@customer.test','Gulu City'),
+('CUS-024','Rebecca Nanyonjo','NIN-UG-100024','0712000024','rebecca.nanyonjo@customer.test','Kampala'),
+('CUS-025','Alfred Bwambale','NIN-UG-100025','0712000025','alfred.bwambale@customer.test','Fort Portal'),
+('CUS-026','Fiona Nakimuli','NIN-UG-100026','0712000026','fiona.nakimuli@customer.test','Nakawa, Kampala'),
+('CUS-027','Peter Ssenyonga','NIN-UG-100027','0712000027','peter.ssenyonga@customer.test','Mukono'),
+('CUS-028','Elizabeth Achieng','NIN-UG-100028','0712000028','elizabeth.achieng@customer.test','Kampala'),
+('CUS-029','Mathias Mugisha','NIN-UG-100029','0712000029','mathias.mugisha@customer.test','Jinja'),
+('CUS-030','Clara Kobusingye','NIN-UG-100030','0712000030','clara.kobusingye@customer.test','Kampala'),
+('CUS-031','Joseph Ssemwogerere','NIN-UG-100031','0712000031','joseph.ssemwogerere@customer.test','Entebbe');
+
+INSERT IGNORE INTO vehicle(vehicle_id, plate_no, make, model, year_of_manufacture, colour, seat_capacity, vehicle_type, status) VALUES
+('VEH-003','UG-AB-1231','Toyota','Hiace',2022,'White',18,'PSV','AVAILABLE'),
+('VEH-004','UG-AB-1232','Toyota','Hiace',2021,'Silver',16,'PSV','ON_TRIP'),
+('VEH-005','UG-AB-1233','Toyota','Hiace',2023,'Blue',18,'PSV','AVAILABLE'),
+('VEH-006','UG-AB-1234','Toyota','Hiace',2020,'White',14,'PSV','MAINTENANCE'),
+('VEH-007','UG-AB-1235','Toyota','Hiace',2024,'Grey',18,'PSV','AVAILABLE'),
+('VEH-008','UG-AB-1236','Toyota','Hiace',2019,'Green',16,'PSV','INSPECTION'),
+('VEH-009','UG-AB-1237','Toyota','Hiace',2025,'White',18,'PSV','AVAILABLE'),
+('VEH-010','UG-AB-1238','Toyota','Hiace',2022,'Red',18,'PSV','AVAILABLE'),
+('VEH-011','UG-BC-2201','Isuzu','NPR',2021,'White',30,'BUS','AVAILABLE'),
+('VEH-012','UG-BC-2202','Isuzu','Elf',2022,'Blue',28,'BUS','ON_TRIP'),
+('VEH-013','UG-BC-2203','Isuzu','Forward',2020,'White',42,'BUS','AVAILABLE'),
+('VEH-014','UG-BC-2204','Isuzu','NPR',2023,'Green',30,'BUS','AVAILABLE'),
+('VEH-015','UG-BC-2205','Isuzu','Elf',2019,'Yellow',25,'BUS','MAINTENANCE'),
+('VEH-016','UG-BC-2206','Isuzu','Forward',2024,'White',45,'BUS','AVAILABLE'),
+('VEH-017','UG-CD-3301','Toyota','Hiace',2021,'Silver',18,'DUAL_PURPOSE','AVAILABLE'),
+('VEH-018','UG-CD-3302','Isuzu','NPR',2022,'White',30,'DUAL_PURPOSE','AVAILABLE'),
+('VEH-019','UG-CD-3303','Toyota','Coaster',2020,'Blue',26,'DUAL_PURPOSE','INACTIVE'),
+('VEH-020','UG-DE-4401','Toyota','Corolla',2022,'Silver',5,'SALOON','AVAILABLE'),
+('VEH-021','UG-DE-4402','Toyota','Camry',2021,'Black',5,'SALOON','RENTED'),
+('VEH-022','UG-DE-4403','Toyota','Vitz',2023,'Red',5,'SALOON','AVAILABLE'),
+('VEH-023','UG-DE-4404','Nissan','Sunny',2020,'White',5,'SALOON','AVAILABLE'),
+('VEH-024','UG-DE-4405','Honda','Fit',2022,'Grey',5,'SALOON','RENTED'),
+('VEH-025','UG-DE-4406','Hyundai','Accent',2019,'Blue',5,'SALOON','MAINTENANCE'),
+('VEH-026','UG-DE-4407','Subaru','Impreza',2021,'Silver',5,'SALOON','AVAILABLE'),
+('VEH-027','UG-DE-4408','Toyota','Corolla',2024,'White',5,'SALOON','AVAILABLE'),
+('VEH-028','UG-DE-4409','Toyota','Camry',2025,'Black',5,'SALOON','AVAILABLE'),
+('VEH-029','UG-EF-5501','Toyota','RAV4',2022,'Green',5,'HIRE','AVAILABLE'),
+('VEH-030','UG-EF-5502','Isuzu','D-Max',2023,'White',5,'HIRE','AVAILABLE');
+
+INSERT IGNORE INTO taxi_park(park_id, park_name, city, address) VALUES
+('PARK-003','Old Taxi Park','Kampala','Kampala Central'),
+('PARK-004','Mukono Main Park','Mukono','Mukono Town'),
+('PARK-005','Entebbe Taxi Park','Entebbe','Entebbe Town'),
+('PARK-006','Jinja Main Park','Jinja','Jinja Town'),
+('PARK-007','Masaka Taxi Park','Masaka','Masaka Town'),
+('PARK-008','Mbarara Bus Park','Mbarara','Mbarara Town'),
+('PARK-009','Gulu Taxi Park','Gulu','Gulu City'),
+('PARK-010','Fort Portal Park','Fort Portal','Fort Portal City');
+
+INSERT IGNORE INTO route(route_id, route_name, origin_park_id, destination_park_id, distance_km, standard_fare, route_status) VALUES
+('RTE-002','Kampala - Mukono','PARK-003','PARK-004',28.00,6000.00,'ACTIVE'),
+('RTE-003','Kampala - Entebbe','PARK-003','PARK-005',40.00,10000.00,'ACTIVE'),
+('RTE-004','Kampala - Jinja','PARK-003','PARK-006',85.00,18000.00,'ACTIVE'),
+('RTE-005','Kampala - Masaka','PARK-003','PARK-007',130.00,25000.00,'ACTIVE'),
+('RTE-006','Mukono - Kampala Old Park','PARK-004','PARK-003',28.00,6000.00,'ACTIVE'),
+('RTE-007','Mukono - Jinja','PARK-004','PARK-006',60.00,14000.00,'ACTIVE'),
+('RTE-008','Entebbe - Kampala Old Park','PARK-005','PARK-003',40.00,10000.00,'ACTIVE'),
+('RTE-009','Jinja - Kampala Old Park','PARK-006','PARK-003',85.00,18000.00,'ACTIVE'),
+('RTE-010','Masaka - Kampala Old Park','PARK-007','PARK-003',130.00,25000.00,'ACTIVE'),
+('RTE-011','Kampala - Mbarara','PARK-003','PARK-008',270.00,45000.00,'ACTIVE'),
+('RTE-012','Mbarara - Kampala','PARK-008','PARK-003',270.00,45000.00,'ACTIVE'),
+('RTE-013','Kampala - Gulu','PARK-003','PARK-009',330.00,55000.00,'ACTIVE'),
+('RTE-014','Gulu - Kampala','PARK-009','PARK-003',330.00,55000.00,'ACTIVE'),
+('RTE-015','Kampala - Fort Portal','PARK-003','PARK-010',295.00,50000.00,'ACTIVE'),
+('RTE-016','Fort Portal - Kampala','PARK-010','PARK-003',295.00,50000.00,'ACTIVE');
+
+INSERT IGNORE INTO crew_share_rule(rule_id, driver_percentage, conductor_percentage, effective_from, effective_to, approved_by, rule_status) VALUES
+('SHARE-002',65.00,35.00,'2025-01-01',NULL,'STF-MGR-002','APPROVED'),
+('SHARE-003',70.00,30.00,'2026-06-01',NULL,'STF-MGR-003','APPROVED'),
+('SHARE-004',50.00,50.00,'2026-11-01',NULL,'STF-MGR-002','DRAFT');
+
+INSERT IGNORE INTO crew_shift(crew_shift_id, vehicle_id, driver_id, conductor_id, shift_start, shift_end, status) VALUES
+('SHIFT-002','VEH-003','STF-DRV-002','STF-CND-002','2026-11-02 05:00:00','2026-11-02 19:30:00','COMPLETED'),
+('SHIFT-003','VEH-018','STF-DRV-003','STF-CND-003','2026-11-03 05:00:00','2026-11-03 19:30:00','COMPLETED'),
+('SHIFT-004','VEH-005','STF-DRV-004','STF-CND-004','2026-11-04 05:00:00','2026-11-04 19:30:00','COMPLETED'),
+('SHIFT-005','VEH-011','STF-DRV-005','STF-CND-005','2026-11-05 05:30:00','2026-11-05 20:00:00','COMPLETED'),
+('SHIFT-006','VEH-012','STF-DRV-006','STF-CND-006','2026-11-06 05:30:00','2026-11-06 20:00:00','COMPLETED'),
+('SHIFT-007','VEH-013','STF-DRV-007','STF-CND-007','2026-11-07 06:00:00','2026-11-07 20:30:00','COMPLETED'),
+('SHIFT-008','VEH-014','STF-DRV-009','STF-CND-009','2026-11-08 05:00:00','2026-11-08 19:30:00','COMPLETED'),
+('SHIFT-009','VEH-007','STF-DRV-010','STF-CND-002','2026-11-09 05:00:00','2026-11-09 19:30:00','COMPLETED'),
+('SHIFT-010','VEH-015','STF-DRV-002','STF-CND-003','2026-11-10 05:30:00','2026-11-10 20:00:00','COMPLETED'),
+('SHIFT-011','VEH-016','STF-DRV-003','STF-CND-004','2026-11-11 06:00:00','2026-11-11 20:30:00','COMPLETED'),
+('SHIFT-012','VEH-009','STF-DRV-004','STF-CND-005','2026-11-12 05:00:00','2026-11-12 19:30:00','COMPLETED'),
+('SHIFT-013','VEH-010','STF-DRV-005','STF-CND-006','2026-11-13 05:00:00',NULL,'ACTIVE');
+
+INSERT IGNORE INTO staff_attendance(staff_id, crew_shift_id, clock_in, clock_out, break_minutes, qualifying_minutes, attendance_status, approved_by)
+SELECT cs.driver_id, cs.crew_shift_id, cs.shift_start, DATE_ADD(cs.shift_start, INTERVAL 870 MINUTE), 30, 840, 'CLOSED', 'STF-MGR-003'
+FROM crew_shift cs
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013'
+UNION ALL
+SELECT cs.conductor_id, cs.crew_shift_id, cs.shift_start, DATE_ADD(cs.shift_start, INTERVAL 870 MINUTE), 30, 840, 'CLOSED', 'STF-MGR-003'
+FROM crew_shift cs
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013';
+
+INSERT IGNORE INTO staff_attendance(staff_id, clock_in, clock_out, break_minutes, qualifying_minutes, attendance_status, approved_by)
+WITH RECURSIVE d(off) AS (SELECT 0 UNION ALL SELECT off + 1 FROM d WHERE off < 4)
+SELECT s.staff_id,
+       DATE_ADD('2026-11-02 08:00:00', INTERVAL d.off DAY),
+       DATE_ADD('2026-11-02 17:00:00', INTERVAL d.off DAY),
+       60, 480, 'CLOSED', 'STF-MGR-001'
+FROM staff s
+CROSS JOIN d
+WHERE s.staff_id IN ('STF-HR-002','STF-HR-003','STF-MGR-002','STF-MGR-003','STF-FLT-001','STF-FLT-002','STF-CASH-002');
+
+INSERT IGNORE INTO trip(trip_id, crew_shift_id, route_id, trip_type, departure_time, status)
+SELECT CONCAT('TRIP-', SUBSTRING(cs.crew_shift_id, 7)),
+       cs.crew_shift_id,
+       CONCAT('RTE-', SUBSTRING(cs.crew_shift_id, 7)),
+       'REGULAR',
+       DATE_ADD(cs.shift_start, INTERVAL 1 HOUR),
+       'IN_PROGRESS'
+FROM crew_shift cs
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013'
+UNION ALL
+SELECT CONCAT('TRIP-ENT-', SUBSTRING(cs.crew_shift_id, 7)),
+       cs.crew_shift_id,
+       CONCAT('RTE-', LPAD(CAST(SUBSTRING(cs.crew_shift_id, 7) AS UNSIGNED) + 3, 3, '0')),
+       'CREW_ENTITLEMENT',
+       DATE_ADD(cs.shift_start, INTERVAL 8 HOUR),
+       'IN_PROGRESS'
+FROM crew_shift cs
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013';
+
+INSERT IGNORE INTO passenger_trip(customer_id, trip_id, boarding_time, fare_amount, passenger_status)
+WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 6),
+cust AS (SELECT customer_id, ROW_NUMBER() OVER (ORDER BY customer_id) AS rn FROM customer),
+trp AS (
+  SELECT t.trip_id, r.standard_fare, ROW_NUMBER() OVER (ORDER BY t.trip_id) AS rn
+  FROM trip t
+  JOIN route r ON r.route_id = t.route_id
+  WHERE t.trip_id NOT IN ('TRIP-001','TRIP-ENT-001')
+),
+tot AS (SELECT COUNT(*) AS c FROM cust)
+SELECT c.customer_id,
+       t.trip_id,
+       DATE_ADD(DATE_ADD('2026-11-02 05:30:00', INTERVAL (t.rn - 1) DAY), INTERVAL s.n MINUTE),
+       t.standard_fare,
+       'COMPLETED'
+FROM trp t
+CROSS JOIN seq s
+CROSS JOIN tot
+JOIN cust c ON c.rn = MOD((t.rn - 1) * 6 + s.n - 1, tot.c) + 1;
+
+INSERT IGNORE INTO payment(payment_id, passenger_trip_id, recorded_by, amount_paid, payment_method, payment_status, payment_date, provider_reference, cash_reconciliation_ref, verified_by, notes)
+SELECT CONCAT('PAY-EXT-', pt.passenger_trip_id),
+       pt.passenger_trip_id,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN 'STF-CASH-002' ELSE 'STF-CASH-003' END,
+       pt.fare_amount,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN 'CASH' ELSE 'DIGITAL' END,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN 'VERIFIED' ELSE 'PENDING' END,
+       pt.boarding_time,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN NULL ELSE CONCAT('PROV-EXT-', pt.passenger_trip_id) END,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN CONCAT('CASH-REC-', pt.passenger_trip_id) ELSE NULL END,
+       CASE WHEN MOD(pt.passenger_trip_id, 2) = 0 THEN 'STF-CASH-001' ELSE NULL END,
+       'Extended reliability test data'
+FROM passenger_trip pt
+WHERE pt.passenger_trip_id NOT IN (SELECT passenger_trip_id FROM payment);
+
+UPDATE payment p
+JOIN (
+  SELECT t.trip_id, MIN(pt.passenger_trip_id) AS first_id
+  FROM trip t
+  JOIN passenger_trip pt ON pt.trip_id = t.trip_id
+  JOIN payment p2 ON p2.passenger_trip_id = pt.passenger_trip_id
+  WHERE t.trip_type = 'CREW_ENTITLEMENT' AND p2.payment_status = 'PENDING'
+    AND p2.payment_id LIKE 'PAY-EXT-%'
+  GROUP BY t.trip_id
+) pick ON p.passenger_trip_id = pick.first_id
+SET p.payment_method = 'CASH',
+    p.payment_status = 'VERIFIED',
+    p.provider_reference = NULL,
+    p.verified_by = 'STF-CASH-001',
+    p.cash_reconciliation_ref = CONCAT('CASH-REC-ENT-', p.payment_id),
+    p.notes = 'Extended reliability test data';
+
+UPDATE trip t
+JOIN crew_shift cs ON cs.crew_shift_id = t.crew_shift_id
+SET t.status = 'COMPLETED',
+    t.arrival_time = DATE_ADD(t.departure_time, INTERVAL 2 HOUR),
+    t.passengers_boarded = (
+      SELECT COUNT(*) FROM passenger_trip p
+      WHERE p.trip_id = t.trip_id AND p.passenger_status IN ('BOARDED','COMPLETED')
+    )
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013'
+  AND t.departure_time IS NOT NULL;
+
+INSERT IGNORE INTO payment_token(payment_id, token_value, issued_at, verification_status)
+SELECT payment_id, CONCAT('TOK-', payment_id), payment_date, 'VERIFIED'
+FROM payment
+WHERE payment_id LIKE 'PAY-EXT-%' AND payment_status = 'VERIFIED';
+
+INSERT IGNORE INTO payment_acknowledgement(payment_id, staff_id, acknowledged_at, acknowledgement_type)
+SELECT p.payment_id, cs.driver_id, DATE_ADD(p.payment_date, INTERVAL 5 MINUTE), 'CASH_RECEIVED'
+FROM payment p
+JOIN passenger_trip pt ON pt.passenger_trip_id = p.passenger_trip_id
+JOIN trip t ON t.trip_id = pt.trip_id
+JOIN crew_shift cs ON cs.crew_shift_id = t.crew_shift_id
+WHERE p.payment_id LIKE 'PAY-EXT-%' AND p.payment_method = 'CASH'
+UNION ALL
+SELECT p.payment_id, cs.conductor_id, DATE_ADD(p.payment_date, INTERVAL 7 MINUTE), 'PAYMENT_SEEN'
+FROM payment p
+JOIN passenger_trip pt ON pt.passenger_trip_id = p.passenger_trip_id
+JOIN trip t ON t.trip_id = pt.trip_id
+JOIN crew_shift cs ON cs.crew_shift_id = t.crew_shift_id
+WHERE p.payment_id LIKE 'PAY-EXT-%' AND p.payment_method = 'CASH';
+
+INSERT IGNORE INTO trip_confirmation(trip_id, confirmed_by, event_type, confirmation_time, remarks)
+SELECT t.trip_id, cs.driver_id, 'DEPARTURE', t.departure_time, 'Extended reliability test data'
+FROM trip t
+JOIN crew_shift cs ON cs.crew_shift_id = t.crew_shift_id
+WHERE t.trip_id <> 'TRIP-001' AND t.status = 'COMPLETED'
+UNION ALL
+SELECT t.trip_id, cs.conductor_id, 'ARRIVAL', t.arrival_time, 'Extended reliability test data'
+FROM trip t
+JOIN crew_shift cs ON cs.crew_shift_id = t.crew_shift_id
+WHERE t.trip_id <> 'TRIP-001' AND t.status = 'COMPLETED' AND t.arrival_time IS NOT NULL;
+
+INSERT IGNORE INTO crew_entitlement(entitlement_id, crew_shift_id, entitlement_trip_id, rule_id, driver_minutes, conductor_minutes, eligible_at, gross_revenue, status)
+SELECT CONCAT('ENT-', SUBSTRING(cs.crew_shift_id, 7)),
+       cs.crew_shift_id,
+       t.trip_id,
+       CASE WHEN MOD(CAST(SUBSTRING(cs.crew_shift_id, 7) AS UNSIGNED), 2) = 0 THEN 'SHARE-002' ELSE 'SHARE-003' END,
+       840,
+       840,
+       DATE_ADD(cs.shift_start, INTERVAL 14 HOUR),
+       COALESCE((
+         SELECT SUM(p.amount_paid)
+         FROM passenger_trip pt
+         JOIN payment p ON p.passenger_trip_id = pt.passenger_trip_id
+         WHERE pt.trip_id = t.trip_id AND p.payment_status = 'VERIFIED'
+       ), 0.00),
+       'TRIP_ASSIGNED'
+FROM crew_shift cs
+JOIN trip t ON t.crew_shift_id = cs.crew_shift_id AND t.trip_type = 'CREW_ENTITLEMENT'
+WHERE cs.crew_shift_id BETWEEN 'SHIFT-002' AND 'SHIFT-013';
+
+INSERT IGNORE INTO crew_entitlement_allocation(entitlement_id, staff_id, share_percentage, allocated_amount, payout_status, payout_date)
+SELECT ce.entitlement_id, cs.driver_id, cr.driver_percentage,
+       ROUND(ce.gross_revenue * cr.driver_percentage / 100, 2), 'PAID', '2026-11-20 12:00:00'
+FROM crew_entitlement ce
+JOIN crew_shift cs ON cs.crew_shift_id = ce.crew_shift_id
+JOIN crew_share_rule cr ON cr.rule_id = ce.rule_id
+UNION ALL
+SELECT ce.entitlement_id, cs.conductor_id, cr.conductor_percentage,
+       ROUND(ce.gross_revenue * cr.conductor_percentage / 100, 2), 'PAID', '2026-11-20 12:00:00'
+FROM crew_entitlement ce
+JOIN crew_shift cs ON cs.crew_shift_id = ce.crew_shift_id
+JOIN crew_share_rule cr ON cr.rule_id = ce.rule_id;
+
+INSERT IGNORE INTO daily_wage(staff_id, work_date, crew_shift_id, wage_amount, payment_status, paid_at, approved_by)
+SELECT cs.driver_id, DATE(cs.shift_start), cs.crew_shift_id, 95000.00, 'PAID', DATE_ADD(cs.shift_start, INTERVAL 1 DAY), 'STF-MGR-002'
+FROM crew_shift cs
+WHERE cs.crew_shift_id LIKE 'SHIFT-%'
+UNION ALL
+SELECT cs.conductor_id, DATE(cs.shift_start), cs.crew_shift_id, 80000.00, 'PAID', DATE_ADD(cs.shift_start, INTERVAL 1 DAY), 'STF-MGR-002'
+FROM crew_shift cs
+WHERE cs.crew_shift_id LIKE 'SHIFT-%';
+
+INSERT IGNORE INTO monthly_payroll(staff_id, payroll_month, basic_salary, deductions, net_salary, payment_status, processed_by, paid_at)
+WITH RECURSIVE m(off) AS (SELECT 0 UNION ALL SELECT off + 1 FROM m WHERE off < 2),
+sal AS (
+  SELECT staff_id,
+         CASE role
+           WHEN 'ADMIN' THEN 1800000.00
+           WHEN 'MANAGER' THEN 2200000.00
+           WHEN 'HR' THEN 1400000.00
+           WHEN 'FLEET_OFFICER' THEN 1300000.00
+           WHEN 'CASHIER' THEN 1100000.00
+           ELSE 900000.00
+         END AS basic
+  FROM staff
+  WHERE employee_category = 'MANAGEMENT' AND status = 'ACTIVE'
+)
+SELECT sal.staff_id,
+       DATE_ADD('2026-09-01', INTERVAL m.off MONTH),
+       sal.basic,
+       0.00,
+       sal.basic,
+       'PAID',
+       'STF-MGR-001',
+       DATE_ADD(DATE_ADD('2026-09-01', INTERVAL m.off MONTH), INTERVAL 25 DAY)
+FROM sal CROSS JOIN m;
+
+INSERT IGNORE INTO transport_allowance(staff_id, attendance_id, allowance_date, amount, payment_status, paid_at)
+SELECT a.staff_id, a.attendance_id, DATE(a.clock_in), 10000.00, 'PAID', DATE_ADD(a.clock_in, INTERVAL 2 DAY)
+FROM staff_attendance a
+JOIN staff s ON s.staff_id = a.staff_id
+WHERE s.employee_category = 'MANAGEMENT'
+  AND a.attendance_status IN ('CLOSED','APPROVED')
+  AND a.crew_shift_id IS NULL;
+
+INSERT IGNORE INTO rental(rental_id, customer_id, vehicle_id, driver_id, handled_by, rental_mode, licence_reference, pickup_time, expected_return, actual_return, rental_rate, payment_status, rental_status) VALUES
+('RNT-001','CUS-005','VEH-020',NULL,'STF-CASH-002','SELF_DRIVE','UG-DL-90001','2026-11-03 09:00:00','2026-11-05 09:00:00','2026-11-05 08:30:00',350000.00,'PAID','COMPLETED'),
+('RNT-002','CUS-006','VEH-021','STF-DRV-002','STF-MGR-002','CHAUFFEUR_DRIVEN',NULL,'2026-11-04 08:00:00','2026-11-06 18:00:00','2026-11-06 17:15:00',600000.00,'PAID','COMPLETED'),
+('RNT-003','CUS-007','VEH-022',NULL,'STF-CASH-003','SELF_DRIVE','UG-DL-90003','2026-11-06 10:00:00','2026-11-07 10:00:00',NULL,250000.00,'UNPAID','OVERDUE'),
+('RNT-004','CUS-008','VEH-023','STF-DRV-003','STF-CASH-002','CHAUFFEUR_DRIVEN',NULL,'2026-11-07 07:30:00','2026-11-09 19:00:00','2026-11-09 18:40:00',550000.00,'PART_PAID','COMPLETED'),
+('RNT-005','CUS-009','VEH-024',NULL,'STF-CASH-002','SELF_DRIVE','UG-DL-90005','2026-11-08 09:30:00','2026-11-10 09:30:00','2026-11-10 09:10:00',300000.00,'PAID','COMPLETED'),
+('RNT-006','CUS-010','VEH-025',NULL,'STF-CASH-003','SELF_DRIVE','UG-DL-90006','2026-11-09 11:00:00','2026-11-11 11:00:00',NULL,280000.00,'UNPAID','ACTIVE'),
+('RNT-007','CUS-011','VEH-026','STF-DRV-004','STF-MGR-003','CHAUFFEUR_DRIVEN',NULL,'2026-11-10 08:00:00','2026-11-12 18:00:00','2026-11-12 17:50:00',650000.00,'PAID','COMPLETED'),
+('RNT-008','CUS-012','VEH-027',NULL,'STF-CASH-002','SELF_DRIVE','UG-DL-90008','2026-11-11 09:00:00','2026-11-13 09:00:00','2026-11-13 08:45:00',320000.00,'PAID','COMPLETED'),
+('RNT-009','CUS-013','VEH-028',NULL,'STF-CASH-003','SELF_DRIVE','UG-DL-90009','2026-11-12 10:00:00','2026-11-14 10:00:00','2026-11-14 09:55:00',400000.00,'PART_PAID','COMPLETED'),
+('RNT-010','CUS-014','VEH-029','STF-DRV-005','STF-MGR-002','CHAUFFEUR_DRIVEN',NULL,'2026-11-13 08:30:00','2026-11-15 18:00:00','2026-11-15 17:30:00',750000.00,'PAID','COMPLETED'),
+('RNT-011','CUS-015','VEH-030',NULL,'STF-CASH-002','SELF_DRIVE','UG-DL-90011','2026-11-14 09:00:00','2026-11-16 09:00:00',NULL,420000.00,'UNPAID','BOOKED'),
+('RNT-012','CUS-016','VEH-017','STF-DRV-006','STF-MGR-003','CHAUFFEUR_DRIVEN',NULL,'2026-11-15 06:00:00','2026-11-16 18:00:00','2026-11-16 17:40:00',900000.00,'PAID','COMPLETED');
+
+INSERT IGNORE INTO maintenance_record(maintenance_id, vehicle_id, managed_by, service_date, description, cost, odometer_at_service, next_service_date, status) VALUES
+('MNT-001','VEH-003','STF-FLT-001','2026-10-04','Oil change and brake inspection',180000.00,42000,'2027-01-04','COMPLETED'),
+('MNT-002','VEH-006','STF-FLT-002','2026-10-08','Engine timing belt replacement',760000.00,98000,'2027-04-08','COMPLETED'),
+('MNT-003','VEH-008','STF-FLT-003','2026-10-11','Suspension and tyre replacement',520000.00,76000,'2027-01-11','COMPLETED'),
+('MNT-004','VEH-011','STF-FLT-001','2026-10-15','Routine service and filter change',240000.00,65000,'2027-01-15','COMPLETED'),
+('MNT-005','VEH-015','STF-FLT-002','2026-10-19','Gearbox oil and clutch check',410000.00,112000,'2027-02-19','COMPLETED'),
+('MNT-006','VEH-020','STF-FLT-003','2026-10-22','Minor service and wheel alignment',150000.00,28000,'2027-01-22','COMPLETED'),
+('MNT-007','VEH-021','STF-FLT-001','2026-10-25','Air conditioning recharge',220000.00,34000,'2027-04-25','COMPLETED'),
+('MNT-008','VEH-025','STF-FLT-002','2026-10-28','Brake pad and disc replacement',310000.00,59000,'2027-01-28','COMPLETED'),
+('MNT-009','VEH-029','STF-FLT-003','2026-11-01','Scheduled 40,000 km service',260000.00,40000,'2027-02-01','SCHEDULED'),
+('MNT-010','VEH-004','STF-FLT-001','2026-11-03','Tyre rotation and balancing',95000.00,51000,'2027-02-03','COMPLETED'),
+('MNT-011','VEH-012','STF-FLT-002','2026-11-05','Radiator and cooling system service',290000.00,87000,'2027-02-05','COMPLETED'),
+('MNT-012','VEH-017','STF-FLT-003','2026-11-07','Dual-purpose vehicle annual service',330000.00,72000,'2027-05-07','COMPLETED'),
+('MNT-013','VEH-023','STF-FLT-001','2026-11-09','Battery replacement and electrical check',180000.00,46000,'2027-02-09','COMPLETED'),
+('MNT-014','VEH-027','STF-FLT-002','2026-11-11','First service after purchase',120000.00,12000,'2027-02-11','SCHEDULED'),
+('MNT-015','VEH-030','STF-FLT-003','2026-11-13','Pickup bed and suspension check',210000.00,38000,'2027-02-13','COMPLETED');
+
+INSERT IGNORE INTO insurance_policy(policy_id, vehicle_id, managed_by, insurer, policy_no, cover_type, start_date, expiry_date, premium_amount, policy_status) VALUES
+('POL-001','VEH-003','STF-FLT-001','Jubilee Insurance','SAFI-INS-2026-001','Comprehensive','2026-01-01','2027-12-31',1250000.00,'ACTIVE'),
+('POL-002','VEH-004','STF-FLT-001','Jubilee Insurance','SAFI-INS-2026-002','Comprehensive','2026-01-01','2027-12-31',1250000.00,'ACTIVE'),
+('POL-003','VEH-005','STF-FLT-002','Old Mutual','SAFI-INS-2026-003','Comprehensive','2026-02-01','2027-12-31',1300000.00,'ACTIVE'),
+('POL-004','VEH-006','STF-FLT-002','Old Mutual','SAFI-INS-2025-004','Third Party','2025-01-01','2026-01-31',420000.00,'EXPIRED'),
+('POL-005','VEH-008','STF-FLT-003','Uganda Insurance Centre','SAFI-INS-2026-005','Comprehensive','2026-03-01','2027-12-31',1180000.00,'ACTIVE'),
+('POL-006','VEH-011','STF-FLT-001','Jubilee Insurance','SAFI-INS-2026-006','Comprehensive','2026-01-01','2027-12-31',2400000.00,'ACTIVE'),
+('POL-007','VEH-012','STF-FLT-002','Old Mutual','SAFI-INS-2026-007','Comprehensive','2026-01-01','2027-12-31',2450000.00,'ACTIVE'),
+('POL-008','VEH-015','STF-FLT-003','Uganda Insurance Centre','SAFI-INS-2026-008','Comprehensive','2026-04-01','2027-12-31',2100000.00,'ACTIVE'),
+('POL-009','VEH-017','STF-FLT-001','Jubilee Insurance','SAFI-INS-2026-009','Comprehensive','2026-01-01','2027-12-31',1400000.00,'ACTIVE'),
+('POL-010','VEH-020','STF-FLT-002','Old Mutual','SAFI-INS-2026-010','Comprehensive','2026-02-01','2027-12-31',680000.00,'ACTIVE'),
+('POL-011','VEH-021','STF-FLT-003','Old Mutual','SAFI-INS-2026-011','Comprehensive','2026-02-01','2027-12-31',720000.00,'ACTIVE'),
+('POL-012','VEH-023','STF-FLT-001','Jubilee Insurance','SAFI-INS-2026-012','Third Party','2026-03-01','2027-12-31',260000.00,'ACTIVE'),
+('POL-013','VEH-025','STF-FLT-002','Uganda Insurance Centre','SAFI-INS-2026-013','Comprehensive','2026-05-01','2027-12-31',640000.00,'ACTIVE'),
+('POL-014','VEH-027','STF-FLT-003','Jubilee Insurance','SAFI-INS-2026-014','Comprehensive','2026-06-01','2027-12-31',700000.00,'ACTIVE'),
+('POL-015','VEH-030','STF-FLT-001','Old Mutual','SAFI-INS-2026-015','Comprehensive','2026-07-01','2027-12-31',890000.00,'ACTIVE');
+
+INSERT IGNORE INTO inspection(inspection_id, vehicle_id, inspector_id, inspection_date, result, next_due_date, remarks) VALUES
+('INS-001','VEH-003','STF-FLT-001','2026-10-02','PASS','2027-04-02','Roadworthy'),
+('INS-002','VEH-004','STF-FLT-002','2026-10-06','CONDITIONAL','2027-01-06','Rear lights replaced'),
+('INS-003','VEH-005','STF-FLT-003','2026-10-09','PASS','2027-04-09','No defects found'),
+('INS-004','VEH-006','STF-FLT-001','2026-10-13','FAIL','2026-11-13','Brake system defect'),
+('INS-005','VEH-008','STF-FLT-002','2026-10-17','CONDITIONAL','2027-01-17','Tyres near replacement'),
+('INS-006','VEH-011','STF-FLT-003','2026-10-20','PASS','2027-04-20','Roadworthy'),
+('INS-007','VEH-012','STF-FLT-001','2026-10-24','PASS','2027-04-24','No defects found'),
+('INS-008','VEH-015','STF-FLT-002','2026-10-27','CONDITIONAL','2027-01-27','Clutch inspected'),
+('INS-009','VEH-017','STF-FLT-003','2026-11-01','PASS','2027-05-01','Roadworthy'),
+('INS-010','VEH-020','STF-FLT-001','2026-11-03','PASS','2027-05-03','No defects found'),
+('INS-011','VEH-021','STF-FLT-002','2026-11-05','PASS','2027-05-05','Roadworthy'),
+('INS-012','VEH-023','STF-FLT-003','2026-11-07','CONDITIONAL','2027-02-07','Battery replaced'),
+('INS-013','VEH-025','STF-FLT-001','2026-11-09','PASS','2027-05-09','Roadworthy'),
+('INS-014','VEH-027','STF-FLT-002','2026-11-11','PASS','2027-05-11','No defects found'),
+('INS-015','VEH-030','STF-FLT-003','2026-11-13','PASS','2027-05-13','Roadworthy');
+
+INSERT IGNORE INTO incident(incident_id, vehicle_id, trip_id, rental_id, reported_by, incident_date, incident_type, severity, injuries, fatalities, damage_cost, description, incident_status, resolved_date) VALUES
+('INC-001','VEH-005','TRIP-004',NULL,'STF-DRV-004','2026-11-04 10:30:00','Minor collision', 'MEDIUM',0,0,350000.00,'Vehicle brushed a parked car while leaving the park.','RESOLVED','2026-11-06'),
+('INC-002','VEH-012','TRIP-006',NULL,'STF-CND-006','2026-11-06 14:15:00','Passenger altercation','HIGH',1,0,1200000.00,'Passenger dispute required roadside intervention.','UNDER_REVIEW',NULL),
+('INC-003','VEH-020',NULL,'RNT-001','STF-FLT-001','2026-11-04 16:20:00','Scratched bodywork','LOW',0,0,150000.00,'Minor scratch reported at rental return.','CLOSED','2026-11-05'),
+('INC-004','VEH-023',NULL,'RNT-004','STF-FLT-002','2026-11-07 19:10:00','Tyre blowout','MEDIUM',0,0,480000.00,'Front tyre burst on the return leg.','OPEN',NULL),
+('INC-005','VEH-016','TRIP-011',NULL,'STF-DRV-003','2026-11-11 12:45:00','Road accident','CRITICAL',1,0,2500000.00,'Bus involved in a road accident; investigation ongoing.','UNDER_REVIEW',NULL);
 

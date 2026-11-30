@@ -37,8 +37,8 @@ BEGIN
     END IF;
     SELECT seat_capacity, vehicle_type INTO v_capacity, v_type
       FROM vehicle WHERE vehicle_id = NEW.vehicle_id;
-    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus/dual-purpose vehicle with capacity above 16.';
+    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE','PSV','BUS') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus, PSV, bus or dual-purpose vehicle with capacity above 16.';
     END IF;
 END$$
 
@@ -54,8 +54,8 @@ BEGIN
     END IF;
     SELECT seat_capacity, vehicle_type INTO v_capacity, v_type
       FROM vehicle WHERE vehicle_id = NEW.vehicle_id;
-    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE') THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus/dual-purpose vehicle with capacity above 16.';
+    IF v_capacity <= 16 OR v_type NOT IN ('MINIBUS_TAXI','DUAL_PURPOSE','PSV','BUS') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Taxi crew shifts require a minibus, PSV, bus or dual-purpose vehicle with capacity above 16.';
     END IF;
 END$$
 
