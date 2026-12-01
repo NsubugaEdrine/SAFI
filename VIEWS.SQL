@@ -1,7 +1,6 @@
 USE safi_transport_db;
 
--- ---------------------------------------------------------------------------
--- 16. REPORTING VIEWS
+-- ---------------------------------------------------------------------------- 16. REPORTING VIEWS
 -- Safe to execute repeatedly: every object uses CREATE OR REPLACE VIEW.
 -- ---------------------------------------------------------------------------
 
@@ -101,9 +100,9 @@ UNION ALL SELECT 'incident', COUNT(*) FROM incident
 UNION ALL SELECT 'audit_log', COUNT(*) FROM audit_log;
 
 CREATE OR REPLACE VIEW vw_stored_procedure_catalog AS
-SELECT specific_name AS procedure_name, parameter_name, data_type, ordinal_position
+SELECT routine_name AS procedure_name, parameter_name, data_type, ordinal_position
 FROM information_schema.parameters
-WHERE specific_schema = 'safi_transport_db' AND routine_type = 'PROCEDURE';
+WHERE specific_schema = DATABASE() AND routine_type = 'PROCEDURE';
 
 -- Vehicle views -------------------------------------------------------------
 
@@ -778,3 +777,5 @@ WHERE v.seat_capacity <= 16
 --       completed before allocation. Do not allocate until verified revenue
 --       exists. All IDs and amounts above are fictional test values.
 -- ---------------------------------------------------------------------------
+rified passenger revenue exists.
+
