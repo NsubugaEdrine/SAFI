@@ -640,7 +640,7 @@ WHERE v.seat_capacity <= 16
 -- SELECT * FROM vw_crew_entitlement_register;
 -- SELECT * FROM vw_crew_entitlement_settlement;
 -- SELECT * FROM vw_crew_allocation_detail;
--- SELECT * FROM vw_daily_wage_register;
+ SELECT * FROM vw_daily_wage_register;
 -- SELECT * FROM vw_daily_wage_summary;
 -- SELECT * FROM vw_monthly_payroll_register;
 -- SELECT * FROM vw_management_payroll;
@@ -717,7 +717,7 @@ WHERE v.seat_capacity <= 16
 -- CALL sp_record_trip_arrival('TRIP-DEMO-005','STF-DRV-005','Demo arrival; completed.');
 
 -- G. Close attendance records ----------------------------------------------
--- CALL sp_close_attendance(4,'2026-11-02 18:10:00',45);
+CALL sp_close_attendance(4,'2026-11-02 18:10:00',45);
 -- CALL sp_close_attendance(5,'2026-11-02 18:15:00',40);
 -- CALL sp_close_attendance(6,'2026-11-02 18:20:00',30);
 -- CALL sp_close_attendance(7,'2026-11-02 18:25:00',35);
@@ -738,17 +738,17 @@ WHERE v.seat_capacity <= 16
 -- CALL sp_allocate_crew_revenue('ENT-004');
 -- CALL sp_allocate_crew_revenue('ENT-005');
 -- CALL sp_allocate_crew_revenue('ENT-006');
--- CALL sp_allocate_crew_revenue('ENT-007');
--- CALL sp_allocate_crew_revenue('ENT-008');
+CALL sp_allocate_crew_revenue('ENT-007');
+CALL sp_allocate_crew_revenue('ENT-008');
 -- CALL sp_allocate_crew_revenue('ENT-009');
 -- CALL sp_allocate_crew_revenue('ENT-010');
 -- CALL sp_allocate_crew_revenue('ENT-011');
 -- CALL sp_allocate_crew_revenue('ENT-012');
--- CALL sp_allocate_crew_revenue('ENT-013');
+CALL sp_allocate_crew_revenue('ENT-013');
 
 -- J. Record daily wages -----------------------------------------------------
--- CALL sp_record_daily_wage('STF-DRV-001','2026-12-01','SHIFT-001',85000.00,'STF-MGR-001');
--- CALL sp_record_daily_wage('STF-CND-001','2026-12-01','SHIFT-001',65000.00,'STF-MGR-001');
+CALL sp_record_daily_wage('STF-DRV-001','2026-12-01','SHIFT-001',85000.00,'STF-MGR-001');
+CALL sp_record_daily_wage('STF-CND-001','2026-12-01','SHIFT-001',65000.00,'STF-MGR-001');
 -- CALL sp_record_daily_wage('STF-DRV-002','2026-12-01','SHIFT-002',85000.00,'STF-MGR-001');
 -- CALL sp_record_daily_wage('STF-CND-002','2026-12-01','SHIFT-002',65000.00,'STF-MGR-001');
 -- CALL sp_record_daily_wage('STF-DRV-003','2026-12-02','SHIFT-003',85000.00,'STF-MGR-002');
@@ -757,7 +757,7 @@ WHERE v.seat_capacity <= 16
 -- CALL sp_record_daily_wage('STF-CND-004','2026-12-02','SHIFT-004',65000.00,'STF-MGR-002');
 
 -- K. Process monthly payroll for management -------------------------------
--- CALL sp_process_monthly_payroll('STF-HR-001','2026-12-01',1800000.00,150000.00,'STF-MGR-001');
+CALL sp_process_monthly_payroll('STF-HR-001','2026-12-01',1800000.00,150000.00,'STF-MGR-001');
 -- CALL sp_process_monthly_payroll('STF-MGR-001','2026-12-01',2500000.00,250000.00,'STF-MGR-001');
 -- CALL sp_process_monthly_payroll('STF-CASH-001','2026-12-01',1400000.00,100000.00,'STF-MGR-001');
 -- CALL sp_process_monthly_payroll('STF-HR-002','2026-12-01',1750000.00,140000.00,'STF-MGR-002');
@@ -765,7 +765,7 @@ WHERE v.seat_capacity <= 16
 -- CALL sp_process_monthly_payroll('STF-CASH-002','2026-12-01',1350000.00,90000.00,'STF-MGR-002');
 
 -- L. Generate management transport allowances -----------------------------
--- CALL sp_generate_management_transport_allowance(50);
+CALL sp_generate_management_transport_allowance(50);
 -- CALL sp_generate_management_transport_allowance(51);
 -- CALL sp_generate_management_transport_allowance(52);
 -- CALL sp_generate_management_transport_allowance(60);

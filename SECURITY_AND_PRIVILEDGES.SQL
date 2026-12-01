@@ -8,14 +8,14 @@ USE safi_transport_db;
 -- Replace every CHANGE_ME_* password before using this on a real deployment.
 -- ---------------------------------------------------------------------------
 
-CREATE USER IF NOT EXISTS 'safi_admin'@'localhost' IDENTIFIED BY 'CHANGE_ME_ADMIN_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_manager'@'localhost' IDENTIFIED BY 'CHANGE_ME_MANAGER_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_hr'@'localhost' IDENTIFIED BY 'CHANGE_ME_HR_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_fleet_officer'@'localhost' IDENTIFIED BY 'CHANGE_ME_FLEET_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_cashier'@'localhost' IDENTIFIED BY 'CHANGE_ME_CASHIER_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_driver'@'localhost' IDENTIFIED BY 'CHANGE_ME_DRIVER_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_conductor'@'localhost' IDENTIFIED BY 'CHANGE_ME_CONDUCTOR_PASSWORD';
-CREATE USER IF NOT EXISTS 'safi_read_only'@'localhost' IDENTIFIED BY 'CHANGE_ME_READONLY_PASSWORD';
+CREATE USER IF NOT EXISTS 'safi_admin'@'localhost' IDENTIFIED BY 'adminpass';
+CREATE USER IF NOT EXISTS 'safi_manager'@'localhost' IDENTIFIED BY 'managerpass';
+CREATE USER IF NOT EXISTS 'safi_hr'@'localhost' IDENTIFIED BY 'hrpass';
+CREATE USER IF NOT EXISTS 'safi_fleet_officer'@'localhost' IDENTIFIED BY 'fleetpass';
+CREATE USER IF NOT EXISTS 'safi_cashier'@'localhost' IDENTIFIED BY 'cashierpass';
+CREATE USER IF NOT EXISTS 'safi_driver'@'localhost' IDENTIFIED BY 'driverpass';
+CREATE USER IF NOT EXISTS 'safi_conductor'@'localhost' IDENTIFIED BY 'conductorpass';
+CREATE USER IF NOT EXISTS 'safi_read_only'@'localhost' IDENTIFIED BY 'readonlypass';
 
 -- Legacy spelling kept commented for databases created from the earlier file.
 -- CREATE USER IF NOT EXISTS 'safi_readonly'@'localhost' IDENTIFIED BY 'CHANGE_ME_READONLY_PASSWORD';
@@ -683,3 +683,14 @@ GROUP BY system_role, account_status ORDER BY system_role, account_status;
 -- DROP USER 'safi_read_only'@'localhost';
 
 -- Re-run Part 11 queries after any change.
+
+show GRANTS FOR 'safi_admin'@'localhost';
+show GRANTS FOR 'safi_manager'@'localhost';
+show GRANTS FOR 'safi_hr'@'localhost';
+show GRANTS FOR 'safi_fleet_officer'@'localhost';
+show GRANTS FOR 'safi_cashier'@'localhost';
+show GRANTS FOR 'safi_driver'@'localhost';
+show GRANTS FOR 'safi_conductor'@'localhost';
+show GRANTS FOR 'safi_read_only'@'localhost'; 
+
+show GRANTS;
